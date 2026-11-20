@@ -1,0 +1,669 @@
+// Jango Digital — Schema Prisma ORM
+// Mercado inicial: Angola | Moeda: AOA (Kwanza)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. IDENTIDADE E CONTROLO DE ACESSO (RBAC)
+// ==========================================
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String    @map("password_hash")
+  fullName          String    @map("full_name")
+  phone             String?
+  isActive          Boolean   @default(true) @map("is_active")
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // Relações
+  userRoles         UserRole[]
+  sessions          Session[]
+  orders            Order[]
+  enrollments       CourseEnrollment[]
+  libraryItems      CustomerLibrary[]
+  downloadTokens    DownloadToken[]
+  downloadLogs      DownloadLog[]
+  refundRequests    RefundRequest[]
+  verifiedPayments  Payment[]          @relation("VerifiedByUser")
+  refundDecisions   RefundDecision[]   @relation("DecidedByUser")
+  executedRefunds   Refund[]           @relation("ExecutedByUser")
+  auditLogs         AuditLog[]
+  supportTickets    SupportTicket[]    @relation("CustomerTickets")
+  assignedTickets   SupportTicket[]    @relation("AssignedAgent")
+  supportMessages   SupportMessage[]
+  carts             Cart[]
+
+  @@map("users")
+}
+
+model Role {
+  id              String           @id @default(uuid())
+  name            String           @unique
+  description     String?
+  isSystem        Boolean          @default(true) @map("is_system")
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              String           @id @default(uuid())
+  code            String           @unique
+  description     String?
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+// ==========================================
+// 2. CATÁLOGO E PRODUTOS DIGITAIS
+// ==========================================
+
+enum ProductType {
+  DIGITAL_FILE
+  COURSE
+  BUNDLE
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  parentId    String?  @map("parent_id")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  parent            Category?         @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  subcategories     Category[]        @relation("CategoryHierarchy")
+  productCategories ProductCategory[]
+
+  @@map("categories")
+}
+
+model Product {
+  id               String        @id @default(uuid())
+  sku              String        @unique
+  slug             String        @unique
+  title            String
+  subtitle         String?
+  description      String
+  productType      ProductType   @default(DIGITAL_FILE) @map("product_type")
+  status           ProductStatus @default(DRAFT)
+  regularPrice     Decimal       @map("regular_price") @db.Decimal(12, 2)
+  salePrice        Decimal?      @map("sale_price") @db.Decimal(12, 2)
+  currency         String        @default("AOA")
+  featuredImageUrl String?       @map("featured_image_url")
+  previewUrl       String?       @map("preview_url")
+  fileFormat       String?       @map("file_format")
+  fileSizeBytes    BigInt?       @map("file_size_bytes")
+  metadata         Json          @default("{}")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  productCategories ProductCategory[]
+  files             ProductFile[]
+  course            Course?
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  libraryEntitlements CustomerLibrary[]
+
+  @@index([status, productType])
+  @@map("products")
+}
+
+model ProductCategory {
+  productId  String @map("product_id")
+  categoryId String @map("category_id")
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@map("product_categories")
+}
+
+model ProductFile {
+  id               String   @id @default(uuid())
+  productId        String   @map("product_id")
+  storageKey       String   @map("storage_key")
+  originalFilename String   @map("original_filename")
+  fileSizeBytes    BigInt   @map("file_size_bytes")
+  mimeType         String   @map("mime_type")
+  version          String   @default("1.0")
+  checksumSha256   String?  @map("checksum_sha256")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  downloadTokens DownloadToken[]
+
+  @@map("product_files")
+}
+
+// ==========================================
+// 3. CURSOS E APRENDIZAGEM
+// ==========================================
+
+model Course {
+  id             String   @id @default(uuid())
+  productId      String   @unique @map("product_id")
+  title          String
+  headline       String?
+  estimatedHours Int      @default(0) @map("estimated_hours")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  product     Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sections    CourseSection[]
+  enrollments CourseEnrollment[]
+
+  @@map("courses")
+}
+
+model CourseSection {
+  id        String   @id @default(uuid())
+  courseId  String   @map("course_id")
+  title     String
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@map("course_sections")
+}
+
+model Lesson {
+  id              String   @id @default(uuid())
+  sectionId       String   @map("section_id")
+  title           String
+  slug            String
+  content         String?
+  videoProvider   String?  @map("video_provider")
+  videoId         String?  @map("video_id")
+  durationSeconds Int      @default(0) @map("duration_seconds")
+  isPreview       Boolean  @default(false) @map("is_preview")
+  sortOrder       Int      @default(0) @map("sort_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  section  CourseSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@map("lessons")
+}
+
+model CourseEnrollment {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  courseId    String    @map("course_id")
+  orderId     String?   @map("order_id")
+  status      String    @default("ACTIVE")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order    Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  progress LessonProgress[]
+
+  @@unique([userId, courseId])
+  @@map("course_enrollments")
+}
+
+model LessonProgress {
+  id                 String    @id @default(uuid())
+  enrollmentId       String    @map("enrollment_id")
+  lessonId           String    @map("lesson_id")
+  isCompleted        Boolean   @default(false) @map("is_completed")
+  lastWatchedSeconds Int       @default(0) @map("last_watched_seconds")
+  completedAt        DateTime? @map("completed_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  enrollment CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+  @@map("lesson_progress")
+}
+
+// ==========================================
+// 4. CARRINHO E CHECKOUT
+// ==========================================
+
+model Cart {
+  id           String   @id @default(uuid())
+  userId       String?  @map("user_id")
+  sessionToken String   @unique @map("session_token")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String   @map("cart_id")
+  productId String   @map("product_id")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+// ==========================================
+// 5. ENCOMENDAS (ORDERS)
+// ==========================================
+
+enum OrderStatus {
+  DRAFT
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id            String      @id @default(uuid())
+  orderNumber   String      @unique @map("order_number")
+  userId        String      @map("user_id")
+  status        OrderStatus @default(PENDING)
+  subtotal      Decimal     @db.Decimal(12, 2)
+  discountTotal Decimal     @default(0.00) @map("discount_total") @db.Decimal(12, 2)
+  totalAmount   Decimal     @map("total_amount") @db.Decimal(12, 2)
+  currency      String      @default("AOA")
+  customerName  String      @map("customer_name")
+  customerEmail String      @map("customer_email")
+  customerPhone String?     @map("customer_phone")
+  couponId      String?     @map("coupon_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  coupon       Coupon?            @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  payment      Payment?
+  deliveries   DigitalDelivery[]
+  enrollments  CourseEnrollment[]
+  libraryItems CustomerLibrary[]
+  refunds      Refund[]
+  refundReqs   RefundRequest[]
+
+  @@index([userId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   String      @id @default(uuid())
+  orderId              String      @map("order_id")
+  productId            String      @map("product_id")
+  productTitleSnapshot String      @map("product_title_snapshot")
+  productSkuSnapshot   String      @map("product_sku_snapshot")
+  productTypeSnapshot  ProductType @map("product_type_snapshot")
+  unitPrice            Decimal     @map("unit_price") @db.Decimal(12, 2)
+  quantity             Int         @default(1)
+  totalPrice           Decimal     @map("total_price") @db.Decimal(12, 2)
+
+  order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product  Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  delivery DigitalDelivery?
+
+  @@map("order_items")
+}
+
+// ==========================================
+// 6. PAGAMENTOS E COMPROVATIVOS
+// ==========================================
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  MULTICAIXA_EXPRESS
+}
+
+enum PaymentStatus {
+  PENDING
+  AWAITING_VERIFICATION
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  orderId           String        @unique @map("order_id")
+  paymentMethod     PaymentMethod @default(BANK_TRANSFER) @map("payment_method")
+  status            PaymentStatus @default(PENDING)
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("AOA")
+  referenceCode     String        @unique @map("reference_code")
+  verifiedByUserId  String?       @map("verified_by_user_id")
+  verifiedAt        DateTime?     @map("verified_at")
+  rejectionReason   String?       @map("rejection_reason")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  verifiedByUser User?          @relation("VerifiedByUser", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
+  proofs         PaymentProof[]
+  events         PaymentEvent[]
+  refunds        Refund[]
+
+  @@index([status, paymentMethod])
+  @@map("payments")
+}
+
+model PaymentProof {
+  id               String   @id @default(uuid())
+  paymentId        String   @map("payment_id")
+  storageKey       String   @map("storage_key")
+  originalFilename String   @map("original_filename")
+  fileSizeBytes    BigInt   @map("file_size_bytes")
+  mimeType         String   @map("mime_type")
+  notes            String?
+  submittedAt      DateTime @default(now()) @map("submitted_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("payment_proofs")
+}
+
+model PaymentEvent {
+  id             String   @id @default(uuid())
+  paymentId      String   @map("payment_id")
+  eventType      String   @map("event_type")
+  previousStatus String?  @map("previous_status")
+  newStatus      String   @map("new_status")
+  payload        Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("payment_events")
+}
+
+// ==========================================
+// 7. ENTREGA DIGITAL E BIBLIOTECA
+// ==========================================
+
+enum DeliveryStatus {
+  PENDING
+  IN_PROGRESS
+  DELIVERED
+  FAILED
+}
+
+model DigitalDelivery {
+  id           String         @id @default(uuid())
+  orderId      String         @map("order_id")
+  orderItemId  String         @unique @map("order_item_id")
+  userId       String         @map("user_id")
+  status       DeliveryStatus @default(PENDING)
+  deliveredAt  DateTime?      @map("delivered_at")
+  errorMessage String?        @map("error_message")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@map("digital_deliveries")
+}
+
+model CustomerLibrary {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  orderId   String   @map("order_id")
+  status    String   @default("ACTIVE")
+  grantedAt DateTime @default(now()) @map("granted_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  downloadTokens DownloadToken[]
+
+  @@unique([userId, productId])
+  @@map("customer_library")
+}
+
+model DownloadToken {
+  id            String   @id @default(uuid())
+  libraryId     String   @map("library_id")
+  productFileId String   @map("product_file_id")
+  userId        String   @map("user_id")
+  tokenHash     String   @unique @map("token_hash")
+  expiresAt     DateTime @map("expires_at")
+  downloadCount Int      @default(0) @map("download_count")
+  maxDownloads  Int      @default(5) @map("max_downloads")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  library      CustomerLibrary @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  productFile  ProductFile     @relation(fields: [productFileId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  downloadLogs DownloadLog[]
+
+  @@map("download_tokens")
+}
+
+model DownloadLog {
+  id              String   @id @default(uuid())
+  downloadTokenId String   @map("download_token_id")
+  userId          String   @map("user_id")
+  ipAddress       String?  @map("ip_address")
+  userAgent       String?  @map("user_agent")
+  downloadedAt    DateTime @default(now()) @map("downloaded_at")
+
+  token DownloadToken @relation(fields: [downloadTokenId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("download_logs")
+}
+
+// ==========================================
+// 8. REEMBOLSOS E DECISÕES
+// ==========================================
+
+model RefundRequest {
+  id              String   @id @default(uuid())
+  orderId         String   @map("order_id")
+  userId          String   @map("user_id")
+  reason          String
+  requestedAmount Decimal  @map("requested_amount") @db.Decimal(12, 2)
+  status          String   @default("PENDING")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  order    Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  decision RefundDecision?
+
+  @@map("refund_requests")
+}
+
+model RefundDecision {
+  id              String   @id @default(uuid())
+  refundRequestId String   @unique @map("refund_request_id")
+  decidedByUserId String   @map("decided_by_user_id")
+  decision        String
+  justification   String
+  decisionAt      DateTime @default(now()) @map("decision_at")
+
+  request       RefundRequest @relation(fields: [refundRequestId], references: [id], onDelete: Cascade)
+  decidedByUser User          @relation("DecidedByUser", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+
+  @@map("refund_decisions")
+}
+
+model Refund {
+  id                 String   @id @default(uuid())
+  orderId            String   @map("order_id")
+  paymentId          String   @map("payment_id")
+  decisionId         String   @map("decision_id")
+  amount             Decimal  @db.Decimal(12, 2)
+  currency           String   @default("AOA")
+  executedByUserId   String   @map("executed_by_user_id")
+  executionReference String?  @map("execution_reference")
+  executedAt         DateTime @default(now()) @map("executed_at")
+
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment        Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  decision       RefundDecision @relation(fields: [decisionId], references: [id], onDelete: Restrict)
+  executedByUser User           @relation("ExecutedByUser", fields: [executedByUserId], references: [id], onDelete: Restrict)
+
+  @@map("refunds")
+}
+
+// ==========================================
+// 9. MARKETING E CUPÕES
+// ==========================================
+
+model Coupon {
+  id            String    @id @default(uuid())
+  code          String    @unique
+  discountType  String    @default("PERCENTAGE") @map("discount_type")
+  discountValue Decimal   @map("discount_value") @db.Decimal(12, 2)
+  maxUses       Int?      @map("max_uses")
+  currentUses   Int       @default(0) @map("current_uses")
+  minOrderValue Decimal?  @map("min_order_value") @db.Decimal(12, 2)
+  validFrom     DateTime  @default(now()) @map("valid_from")
+  validUntil    DateTime? @map("valid_until")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  orders Order[]
+
+  @@map("coupons")
+}
+
+// ==========================================
+// 10. SUPORTE E ATENDIMENTO
+// ==========================================
+
+model SupportTicket {
+  id              String   @id @default(uuid())
+  ticketNumber    String   @unique @map("ticket_number")
+  userId          String   @map("user_id")
+  assignedAgentId String?  @map("assigned_agent_id")
+  subject         String
+  category        String   @default("GENERAL")
+  priority        String   @default("NORMAL")
+  status          String   @default("OPEN")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user          User             @relation("CustomerTickets", fields: [userId], references: [id], onDelete: Restrict)
+  assignedAgent User?            @relation("AssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  messages      SupportMessage[]
+
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id         String   @id @default(uuid())
+  ticketId   String   @map("ticket_id")
+  senderId   String   @map("sender_id")
+  message    String
+  isInternal Boolean  @default(false) @map("is_internal")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@map("support_messages")
+}
+
+// ==========================================
+// 11. AUDITORIA E CONFIGURAÇÕES
+// ==========================================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  resource   String
+  resourceId String   @map("resource_id")
+  details    Json     @default("{}")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([resource, resourceId])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false) @map("is_public")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}

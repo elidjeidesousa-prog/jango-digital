@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 45 33% 94%; /* #F5F2E9 Beige */
+  --foreground: 147 7% 13%;  /* #202522 Soft Black */
+  
+  --card: 0 0% 100%;        /* #FFFFFF White */
+  --card-foreground: 147 7% 13%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 147 7% 13%;
+
+  --primary: 158 58% 15%;   /* #103C2D Primary Green */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 42 69% 51%;  /* #D9A52B Gold */
+  --secondary-foreground: 147 7% 13%;
+
+  --muted: 45 25% 90%;
+  --muted-foreground: 147 5% 35%;
+
+  --accent: 42 69% 51%;
+  --accent-foreground: 147 7% 13%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 45 20% 85%;
+  --input: 45 20% 85%;
+  --ring: 158 58% 15%;
+
+  --radius: 0.5rem;
+}
+
+body {
+  color: #202522;
+  background-color: #F5F2E9;
+  font-family: 'Open Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Montserrat', sans-serif;
+}
