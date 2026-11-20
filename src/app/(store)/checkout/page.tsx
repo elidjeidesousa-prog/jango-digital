@@ -17,7 +17,36 @@ export default function CheckoutPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submittedOrder, setSubmittedOrder] = useState<string | null>(null);
 
-  const totalAmount = 14500; // Valor recalculado pelo servidor a partir do carrinho
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
+
+  const subtotal = 14500;
+  const finalTotal = Math.max(0, subtotal - appliedDiscount);
+
+  const handleApplyCoupon = () => {
+    setCouponError(null);
+    setCouponSuccess(null);
+    const code = couponCode.trim().toUpperCase();
+
+    if (!code) {
+      setCouponError("Introduza um código de cupão.");
+      return;
+    }
+
+    if (code === "BEMVINDO10") {
+      const disc = (subtotal * 10) / 100;
+      setAppliedDiscount(disc);
+      setCouponSuccess(`Cupão BEMVINDO10 aplicado! Desconto de 10% (-${formatCurrency(disc)}).`);
+    } else if (code === "JANGO5000") {
+      const disc = Math.min(5000, subtotal);
+      setAppliedDiscount(disc);
+      setCouponSuccess(`Cupão JANGO5000 aplicado! Desconto de ${formatCurrency(disc)}.`);
+    } else {
+      setCouponError("Cupão inválido ou expirado.");
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +96,7 @@ export default function CheckoutPage() {
             </h4>
             <div className="space-y-1 text-gray-700">
               <p><strong>Beneficiário:</strong> Jango Digital (Definido pelo Proprietário)</p>
-              <p><strong>Valor Exato:</strong> {formatCurrency(totalAmount)}</p>
+              <p><strong>Valor Exato:</strong> {formatCurrency(finalTotal)}</p>
               <p><strong>Referência Obrigatória:</strong> <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-gray-200">{submittedOrder}</span></p>
             </div>
             <p className="text-[11px] text-gray-500 pt-2 border-t border-gray-200">
@@ -194,10 +223,46 @@ export default function CheckoutPage() {
                 <CardTitle className="text-base">Total da Encomenda</CardTitle>
               </CardHeader>
               <CardContent className="p-5 space-y-3 text-xs">
+                {/* Campo de Cupão de Desconto */}
+                <div className="pb-3 border-b border-gray-100 space-y-2">
+                  <label className="text-[11px] font-bold text-gray-700 block">
+                    Tem um Cupão de Desconto?
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="CÓDIGO (ex: BEMVINDO10)"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      className="h-9 text-xs uppercase"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleApplyCoupon}
+                      className="h-9 text-xs font-bold shrink-0"
+                    >
+                      Aplicar
+                    </Button>
+                  </div>
+                  {couponError && (
+                    <span className="text-[11px] text-red-600 block">{couponError}</span>
+                  )}
+                  {couponSuccess && (
+                    <span className="text-[11px] text-emerald-700 font-semibold block">{couponSuccess}</span>
+                  )}
+                </div>
+
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal:</span>
-                  <span className="font-semibold text-jango-soft-black">{formatCurrency(totalAmount)}</span>
+                  <span className="font-semibold text-jango-soft-black">{formatCurrency(subtotal)}</span>
                 </div>
+                {appliedDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Desconto ({couponCode}):</span>
+                    <span>-{formatCurrency(appliedDiscount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-gray-600">
                   <span>Taxas e Envio:</span>
                   <span className="font-semibold text-emerald-600">0,00 Kz (Entrega Digital)</span>
@@ -205,7 +270,7 @@ export default function CheckoutPage() {
                 <div className="border-t border-gray-100 pt-3 flex justify-between text-sm font-bold text-jango-green">
                   <span>Total a Pagar:</span>
                   <span className="text-lg font-heading font-extrabold text-jango-green">
-                    {formatCurrency(totalAmount)}
+                    {formatCurrency(finalTotal)}
                   </span>
                 </div>
 
