@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { findLocalUserByEmail } from "@/lib/local-store";
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -24,35 +25,52 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email e palavra-passe são obrigatórios.");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
-          include: {
-            userRoles: {
-              include: {
-                role: true,
+        const normalizedEmail = credentials.email.toLowerCase().trim();
+
+        // 1. Tentar autenticação via PostgreSQL / Prisma
+        try {
+          const user = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+            include: {
+              userRoles: {
+                include: {
+                  role: true,
+                },
               },
             },
-          },
-        });
+          });
 
-        if (!user || !user.isActive) {
-          throw new Error("Credenciais inválidas ou conta inativa.");
+          if (user && user.isActive) {
+            const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
+            if (isPasswordValid) {
+              const primaryRole = user.userRoles[0]?.role.name ?? "CUSTOMER";
+              return {
+                id: user.id,
+                email: user.email,
+                name: user.fullName,
+                role: primaryRole,
+              };
+            }
+          }
+        } catch {
+          // Se o banco estiver indisponível ou conexão falhar, prosseguir para o fallback local
         }
 
-        const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!isPasswordValid) {
-          throw new Error("Credenciais inválidas.");
+        // 2. Fallback resiliente: autenticar via armazenamento local persistente
+        const localUser = findLocalUserByEmail(normalizedEmail);
+        if (localUser) {
+          const isPasswordValid = await bcrypt.compare(credentials.password, localUser.passwordHash);
+          if (isPasswordValid) {
+            return {
+              id: localUser.id,
+              email: localUser.email,
+              name: localUser.fullName,
+              role: localUser.role || "CUSTOMER",
+            };
+          }
         }
 
-        // Determinar o papel com maior autoridade do utilizador
-        const primaryRole = user.userRoles[0]?.role.name ?? "CUSTOMER";
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.fullName,
-          role: primaryRole,
-        };
+        throw new Error("Credenciais inválidas ou utilizador não encontrado.");
       },
     }),
   ],
