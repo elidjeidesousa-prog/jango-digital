@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { StoreHeader } from "@/components/layout/store-header";
 import { StoreFooter } from "@/components/layout/store-footer";
+import { AiAssistantWidget } from "@/components/ui/ai-assistant-widget";
 
 export const metadata: Metadata = {
   title: "Jango Digital | O conhecimento, as oportunidades e as soluções ao seu alcance",
@@ -28,6 +29,7 @@ export default function RootLayout({
         <StoreHeader />
         <main className="flex-1">{children}</main>
         <StoreFooter />
+        <AiAssistantWidget />
       </body>
     </html>
   );
