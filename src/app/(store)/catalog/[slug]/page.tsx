@@ -6,6 +6,7 @@ import { formatCurrency } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ProductGallery } from "@/components/store/product-gallery";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,7 +18,7 @@ import {
   UserCheck,
   CreditCard,
   Building2,
-  Share2,
+  Lock,
 } from "lucide-react";
 
 interface ProductPageProps {
@@ -54,9 +55,16 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
       {/* Conteúdo Principal do Produto */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* Coluna Esquerda: Detalhes, Descrição e Destaques */}
+        {/* Coluna Esquerda: Galeria Visual, Detalhes e Descrição */}
         <div className="lg:col-span-2 space-y-8">
-          <div className="space-y-3">
+          {/* GALERIA DE CAPA E CRIATIVOS DE APOIO */}
+          <ProductGallery
+            coverImage={product.coverImage}
+            creativeGallery={product.creativeGallery}
+            title={product.title}
+          />
+
+          <div className="space-y-3 pt-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="bg-jango-beige/60 text-jango-green border-jango-green/30 text-xs">
                 {product.category}
@@ -75,7 +83,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
           </div>
 
           {/* Descrição Completa */}
-          <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed bg-white p-6 rounded-xl border border-gray-200">
+          <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
             <h2 className="text-lg font-heading font-bold text-jango-green mb-3">
               Sobre este Produto
             </h2>
@@ -84,7 +92,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             </p>
 
             <h3 className="text-sm font-heading font-bold text-jango-soft-black mb-3">
-              Principais Benefícios e Tópicos Abordados:
+              O que está incluído no pacote:
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 not-prose">
               {product.highlights.map((highlight, idx) => (
@@ -153,6 +161,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
                     Adicionar ao Carrinho
                   </Button>
                 </Link>
+                <p className="text-[11px] text-gray-400 text-center flex items-center justify-center gap-1">
+                  <Lock className="w-3 h-3" /> Requer login obrigatório para finalizar compra
+                </p>
               </div>
 
               {/* Informações de Confiança */}

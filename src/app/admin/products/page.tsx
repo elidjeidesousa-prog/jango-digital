@@ -13,6 +13,7 @@ import {
   GraduationCap,
   FileText,
   Search,
+  ImageIcon,
 } from "lucide-react";
 
 export default function AdminProductsPage() {
@@ -25,7 +26,7 @@ export default function AdminProductsPage() {
             Catálogo & Ficheiros Digitais
           </h1>
           <p className="text-xs text-gray-600 mt-1">
-            Gestão de produtos, formatos de entrega, preços em Kwanzas e inventário digital.
+            Gestão de produtos, capas, criativos para clientes, formatos e preços em Kwanzas.
           </p>
         </div>
 
@@ -49,11 +50,11 @@ export default function AdminProductsPage() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase tracking-wider font-semibold">
-                  <th className="py-3 px-4">Produto</th>
+                  <th className="py-3 px-4">Capa & Título</th>
                   <th className="py-3 px-4">Tipo & Formato</th>
                   <th className="py-3 px-4">Categoria</th>
                   <th className="py-3 px-4">Preço (AOA)</th>
-                  <th className="py-3 px-4">Ficheiro / Entrega</th>
+                  <th className="py-3 px-4">Criativos</th>
                   <th className="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
@@ -61,8 +62,21 @@ export default function AdminProductsPage() {
                 {PRODUCTS.map((product) => (
                   <tr key={product.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-gray-900">{product.title}</div>
-                      <div className="text-[11px] text-gray-500 font-mono">slug: {product.slug}</div>
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+                          {product.coverImage ? (
+                            <img src={product.coverImage} alt={product.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400">
+                              <ImageIcon className="w-4 h-4" />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-gray-900">{product.title}</div>
+                          <div className="text-[11px] text-gray-500 font-mono">slug: {product.slug}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5 font-medium text-gray-700">
@@ -83,9 +97,8 @@ export default function AdminProductsPage() {
                       {formatCurrency(product.salePrice ?? product.regularPrice)}
                     </td>
                     <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap">
-                      <span className="flex items-center gap-1 text-[11px]">
-                        <DownloadCloud className="w-3.5 h-3.5 text-gray-400" />
-                        {product.fileSize}
+                      <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[10px]">
+                        {product.creativeGallery?.length || 1} visuais
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">

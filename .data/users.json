@@ -1,0 +1,10 @@
+[
+  {
+    "id": "admin-local-1",
+    "email": "admin@jango.ao",
+    "fullName": "Administrador Jango Digital",
+    "passwordHash": "$2a$12$e8YkYgD3wQ4tq8B1N7bLzeN4rFv31Wc5v8g2uVb4sE9A.3s4t2Jq2",
+    "role": "OWNER",
+    "createdAt": "2026-11-25T15:01:35.678Z"
+  }
+]

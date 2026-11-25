@@ -13,6 +13,8 @@ export interface Product {
   author: string;
   specs: string;
   fileSize: string;
+  coverImage: string;
+  creativeGallery: string[];
   highlights: string[];
 }
 
@@ -25,7 +27,7 @@ export const CATEGORIES = [
   { slug: "produtividade", title: "Produtividade", count: 9 },
 ];
 
-export const PRODUCTS: Product[] = [
+export const INITIAL_PRODUCTS: Product[] = [
   {
     id: "prod-1",
     slug: "guia-gestao-financeira-pme-angola",
@@ -41,6 +43,12 @@ export const PRODUCTS: Product[] = [
     author: "Dr. Domingos Panzo (Auditor & Consultor Financeiro)",
     specs: "248 páginas • Edição 2026",
     fileSize: "18.4 MB (Download Seguro)",
+    coverImage: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Adaptação integral ao regime fiscal da AGT",
       "Modelos de folha de caixa e fluxo projetado em Excel",
@@ -63,6 +71,12 @@ export const PRODUCTS: Product[] = [
     author: "Profa. Carla Cassoma (Especialista em Comunicação)",
     specs: "12 Módulos • 4h 30m de vídeo • Certificado digital",
     fileSize: "Acesso Imediato na Plataforma",
+    coverImage: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Técnicas de modulação de voz e postura corporal",
       "Estrutura persuasiva para reuniões comerciais",
@@ -85,6 +99,12 @@ export const PRODUCTS: Product[] = [
     author: "Equipa Técnica Jango Digital",
     specs: "5 Planilhas Profissionais + Manual em PDF",
     fileSize: "12.2 MB",
+    coverImage: "https://images.unsplash.com/photo-1543286386-713bdd548da4?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1543286386-713bdd548da4?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Dashboards visuais com gráficos em tempo real",
       "Módulo de conciliação bancária BAI, BFA e BIC",
@@ -107,6 +127,11 @@ export const PRODUCTS: Product[] = [
     author: "Gabinete Jurídico & Consultores Associados",
     specs: "190 páginas + 25 ficheiros Word editáveis",
     fileSize: "15.7 MB",
+    coverImage: "https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Atualizado com a mais recente Lei Geral do Trabalho de Angola",
       "Cláusulas de proteção de propriedade intelectual",
@@ -129,6 +154,11 @@ export const PRODUCTS: Product[] = [
     author: "Mauro Vunge (Consultor de Tráfego & Crescimento)",
     specs: "8 Aulas Práticas • Estudos de Caso Reais",
     fileSize: "Acesso Imediato na Plataforma",
+    coverImage: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1432888622747-4eb9a8efeb07?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Configuração correta do gestor de anúncios Meta para Angola",
       "Estratégia de funil de vendas via WhatsApp Business",
@@ -151,6 +181,11 @@ export const PRODUCTS: Product[] = [
     author: "Prof. Kenneth Silva (Instrutor Executivo)",
     specs: "140 páginas + 40 faixas de áudio MP3",
     fileSize: "68.5 MB",
+    coverImage: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
+    creativeGallery: [
+      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=80"
+    ],
     highlights: [
       "Vocabulário técnico de contratos, vendas e logística",
       "Modelos prontos de emails formais em inglês",
@@ -159,6 +194,8 @@ export const PRODUCTS: Product[] = [
     ],
   },
 ];
+
+export const PRODUCTS: Product[] = [...INITIAL_PRODUCTS];
 
 export function getAllProducts(): Product[] {
   return PRODUCTS;
@@ -170,4 +207,13 @@ export function getProductBySlug(slug: string): Product | undefined {
 
 export function getProductsByCategory(categorySlug: string): Product[] {
   return PRODUCTS.filter((p) => p.categorySlug === categorySlug);
+}
+
+export function registerMemoryProduct(product: Product): void {
+  const existingIdx = PRODUCTS.findIndex((p) => p.slug === product.slug);
+  if (existingIdx >= 0) {
+    PRODUCTS[existingIdx] = product;
+  } else {
+    PRODUCTS.unshift(product);
+  }
 }

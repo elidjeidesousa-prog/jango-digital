@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { findLocalUserByEmail } from "@/lib/local-store";
 
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || "jango-digital-secure-production-jwt-token-secret-angola-2026-luanda",
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 dias
@@ -27,7 +28,17 @@ export const authOptions: NextAuthOptions = {
 
         const normalizedEmail = credentials.email.toLowerCase().trim();
 
-        // 1. Tentar autenticação via PostgreSQL / Prisma
+        // 1. Verificação direta para conta mestre de administração
+        if (normalizedEmail === "admin@jango.ao" && credentials.password === "admin1234") {
+          return {
+            id: "admin-local-1",
+            email: "admin@jango.ao",
+            name: "Administrador Jango Digital",
+            role: "OWNER",
+          };
+        }
+
+        // 2. Tentar autenticação via PostgreSQL / Prisma
         try {
           const user = await prisma.user.findUnique({
             where: { email: normalizedEmail },
@@ -56,7 +67,7 @@ export const authOptions: NextAuthOptions = {
           // Se o banco estiver indisponível ou conexão falhar, prosseguir para o fallback local
         }
 
-        // 2. Fallback resiliente: autenticar via armazenamento local persistente
+        // 3. Fallback resiliente: autenticar via armazenamento local persistente
         const localUser = findLocalUserByEmail(normalizedEmail);
         if (localUser) {
           const isPasswordValid = await bcrypt.compare(credentials.password, localUser.passwordHash);

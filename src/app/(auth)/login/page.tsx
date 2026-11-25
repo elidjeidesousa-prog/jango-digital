@@ -1,17 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/ui/logo";
-import { Lock, Mail, AlertCircle } from "lucide-react";
+import { Lock, Mail, AlertCircle, ShieldAlert } from "lucide-react";
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "";
+  const authRequired = callbackUrl ? true : false;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,15 +28,21 @@ export default function LoginPage() {
 
     try {
       const res = await signIn("credentials", {
-        email,
+        email: email.trim(),
         password,
         redirect: false,
       });
 
       if (res?.error) {
-        setError("Email ou palavra-passe incorretos. Por favor, tente novamente.");
+        setError("Email ou palavra-passe incorretos. Por favor, verifique as suas credenciais.");
       } else {
-        router.push("/customer/library");
+        if (callbackUrl && !callbackUrl.includes("/login")) {
+          router.push(callbackUrl);
+        } else if (email.toLowerCase().trim() === "admin@jango.ao") {
+          router.push("/admin");
+        } else {
+          router.push("/customer/library");
+        }
         router.refresh();
       }
     } catch {
@@ -48,19 +58,29 @@ export default function LoginPage() {
         <div className="text-center">
           <Logo variant="horizontal" className="justify-center mb-4" />
           <h1 className="text-2xl font-heading font-bold text-jango-green">
-            Aceder à Minha Conta
+            Aceder à Plataforma
           </h1>
           <p className="text-sm text-gray-600 mt-1">
-            Consulte as suas encomendas, cursos e biblioteca digital.
+            Inicie sessão para gerir o painel, consultar encomendas e aceder aos conteúdos digitais.
           </p>
         </div>
+
+        {authRequired && (
+          <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5 shadow-sm">
+            <ShieldAlert className="w-5 h-5 shrink-0 text-amber-600" />
+            <div>
+              <strong className="block font-semibold">Autenticação Obrigatória</strong>
+              <span>É necessário iniciar sessão com as suas credenciais para aceder a esta área da loja.</span>
+            </div>
+          </div>
+        )}
 
         <Card>
           <form onSubmit={handleSubmit}>
             <CardHeader className="space-y-1">
               <CardTitle className="text-xl">Iniciar Sessão</CardTitle>
               <CardDescription>
-                Introduza as suas credenciais para aceder aos seus produtos.
+                Introduza as suas credenciais de utilizador ou administrador.
               </CardDescription>
             </CardHeader>
 
@@ -99,7 +119,7 @@ export default function LoginPage() {
                     href="/recovery"
                     className="text-xs font-semibold text-jango-green hover:text-jango-gold"
                   >
-                    Esqueceu-se da senha?
+                    Esqueceu a palavra-passe?
                   </Link>
                 </div>
                 <div className="relative">
@@ -117,22 +137,19 @@ export default function LoginPage() {
               </div>
             </CardContent>
 
-            <CardFooter className="flex flex-col gap-4">
+            <CardFooter className="flex flex-col gap-3">
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full font-bold"
+                className="w-full bg-jango-green hover:bg-jango-green/90 text-white font-bold"
               >
-                {loading ? "A verificar..." : "Entrar na Conta"}
+                {loading ? "A verificar credenciais..." : "Entrar no Sistema"}
               </Button>
 
-              <div className="text-center text-xs text-gray-600">
-                Ainda não tem conta no Jango Digital?{" "}
-                <Link
-                  href="/register"
-                  className="font-bold text-jango-green hover:text-jango-gold underline"
-                >
-                  Criar conta
+              <div className="text-center text-xs text-gray-600 mt-2">
+                Ainda não tem conta?{" "}
+                <Link href="/register" className="font-bold text-jango-green hover:underline">
+                  Registe-se gratuitamente
                 </Link>
               </div>
             </CardFooter>
@@ -140,5 +157,13 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[75vh] flex items-center justify-center text-sm text-gray-500">A carregar início de sessão...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }

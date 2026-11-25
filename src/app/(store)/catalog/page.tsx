@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Filter,
   FileText,
+  ImageIcon,
 } from "lucide-react";
 
 function CatalogInner() {
@@ -50,7 +51,7 @@ function CatalogInner() {
           Catálogo de Produtos Digitais
         </h1>
         <p className="text-sm text-gray-600 mt-2 max-w-2xl">
-          Explore livros digitais, cursos completos, planilhas e ferramentas profissionais concebidas para impulsionar a sua carreira e negócios em Angola.
+          Explore livros digitais, cursos completos, planilhas e ferramentas profissionais com capas, criativos e materiais de demonstração.
         </p>
       </div>
 
@@ -126,46 +127,57 @@ function CatalogInner() {
           {filteredProducts.map((product) => (
             <Card
               key={product.id}
-              className="flex flex-col justify-between hover:shadow-lg transition-shadow border-gray-200"
+              className="flex flex-col justify-between hover:shadow-xl transition-all border-gray-200 overflow-hidden group"
             >
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="bg-jango-beige/60 text-jango-green border-jango-green/30 text-xs">
+              {/* CAPA VISUAL DO PRODUTO */}
+              <div className="relative w-full h-48 bg-gray-100 overflow-hidden border-b border-gray-100">
+                {product.coverImage ? (
+                  <img
+                    src={product.coverImage}
+                    alt={product.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
+                    <ImageIcon className="w-8 h-8" />
+                  </div>
+                )}
+                <div className="absolute top-3 left-3">
+                  <Badge variant="outline" className="bg-white/95 text-jango-green border-jango-gold/50 shadow-sm text-[11px] font-bold">
                     {product.category}
                   </Badge>
-                  <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-                    {product.type === "COURSE" ? (
-                      <GraduationCap className="w-3.5 h-3.5 text-jango-green" />
-                    ) : (
-                      <FileText className="w-3.5 h-3.5 text-jango-green" />
-                    )}
+                </div>
+                <div className="absolute top-3 right-3">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/70 text-white backdrop-blur-sm">
                     {product.format}
                   </span>
                 </div>
+              </div>
 
+              <CardContent className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div className="space-y-2">
-                  <Link href={`/catalog/${product.slug}`} className="group">
-                    <h3 className="font-heading font-bold text-lg text-jango-soft-black group-hover:text-jango-green transition-colors line-clamp-2">
+                  <Link href={`/catalog/${product.slug}`}>
+                    <h3 className="font-heading font-bold text-base text-jango-soft-black group-hover:text-jango-green transition-colors line-clamp-2">
                       {product.title}
                     </h3>
                   </Link>
-                  <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
                     {product.shortDesc}
                   </p>
                 </div>
 
                 <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                  <span>{product.specs}</span>
-                  <span className="font-medium text-emerald-700 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Acesso Imediato
+                  <span className="truncate max-w-[150px]">{product.author}</span>
+                  <span className="font-medium text-emerald-700 flex items-center gap-1 shrink-0">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Entrega Digital
                   </span>
                 </div>
               </CardContent>
 
-              <CardFooter className="p-6 pt-0 flex flex-col gap-3">
+              <CardFooter className="p-5 pt-0 flex flex-col gap-3">
                 <div className="w-full flex items-baseline justify-between">
                   <div>
-                    <span className="text-xs text-gray-500">Preço em Kwanzas:</span>
+                    <span className="text-[11px] text-gray-500">Valor em Kwanzas:</span>
                     <div className="flex items-center gap-2">
                       <span className="text-xl font-heading font-extrabold text-jango-green">
                         {formatCurrency(product.salePrice ?? product.regularPrice)}
@@ -182,7 +194,7 @@ function CatalogInner() {
                 <div className="w-full grid grid-cols-2 gap-2">
                   <Link href={`/catalog/${product.slug}`} className="w-full">
                     <Button variant="outline" size="sm" className="w-full text-xs font-semibold">
-                      Ver Detalhes
+                      Ver Amostras
                     </Button>
                   </Link>
                   <Link href={`/checkout?productId=${product.id}`} className="w-full">
