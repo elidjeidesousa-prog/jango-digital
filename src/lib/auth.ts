@@ -40,27 +40,29 @@ export const authOptions: NextAuthOptions = {
 
         // 2. Tentar autenticação via PostgreSQL / Prisma
         try {
-          const user = await prisma.user.findUnique({
-            where: { email: normalizedEmail },
-            include: {
-              userRoles: {
-                include: {
-                  role: true,
+          if (prisma?.user?.findUnique) {
+            const user = await prisma.user.findUnique({
+              where: { email: normalizedEmail },
+              include: {
+                userRoles: {
+                  include: {
+                    role: true,
+                  },
                 },
               },
-            },
-          });
+            });
 
-          if (user && user.isActive) {
-            const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
-            if (isPasswordValid) {
-              const primaryRole = user.userRoles[0]?.role.name ?? "CUSTOMER";
-              return {
-                id: user.id,
-                email: user.email,
-                name: user.fullName,
-                role: primaryRole,
-              };
+            if (user && user.isActive) {
+              const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
+              if (isPasswordValid) {
+                const primaryRole = user.userRoles[0]?.role.name ?? "CUSTOMER";
+                return {
+                  id: user.id,
+                  email: user.email,
+                  name: user.fullName,
+                  role: primaryRole,
+                };
+              }
             }
           }
         } catch {

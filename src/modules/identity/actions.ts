@@ -29,6 +29,10 @@ export async function registerCustomer(input: RegisterInput) {
 
   // 1. Tentar persistência no PostgreSQL via Prisma
   try {
+    if (!prisma?.user?.findUnique) {
+      throw new Error("Prisma client not connected");
+    }
+
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
